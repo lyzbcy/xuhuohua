@@ -296,3 +296,24 @@ input[type=checkbox] { accent-color: var(--accent); }
 @media (max-width: 750px) {
   .sketch-story { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Compact work areas on high-DPI notebooks. Keep both navigation and footer reachable. */
+@media (max-height: 610px) {
+  .sidebar { padding-block: 7px; }
+  .brand { padding-block: 2px 7px; }
+  .brand-logo { width: 28px; height: 28px; }
+  .nav { gap: 1px; }
+  .nav-item { padding-block: 6px; }
+  .sidebar-bottom { padding-top: 3px; }
+  .sidebar-foot { padding-top: 3px; }
+  .main { padding-block: 12px; }
+}
+@media (max-height: 420px) {
+  .sidebar .brand, .sidebar-foot { display: none; }
+  .sidebar .nav-item { padding-block: 4px; }
+}
+@media (max-width: 800px) {
+  .platforms { grid-template-columns: minmax(0, 1fr); }
+  .form-row > *, .chk-row > *, .card input:not([type=checkbox]) { max-width: 100%; min-width: 0; }
+  .main { overflow-wrap: anywhere; }
+}

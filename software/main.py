@@ -43,6 +43,7 @@ _remove_mark_of_the_web()
 
 import webview  # noqa: E402
 
+from backend import window_layout
 from backend import cloud, douyin, feedback, logger, notify, pool, qq, scheduler, setup_env, updater  # noqa: E402
 from backend.paths import (DOUYIN_RUNLOG, DOUYIN_STICKERS, FETCH_FRIENDS_SCRIPT,  # noqa: E402
                            LOG_DIR, NAPCAT_DIR, PROJECT_ROOT, UI_DIR,
@@ -54,6 +55,7 @@ INSTANCE_PORT = 0 if os.environ.get("XUHUOHUA_SMOKE") == "1" else 28099
 
 class Api:
     _window = None
+    _resize_native = None
 
     def window_action(self, action):
         if sys.platform != "win32" or self._window is None:
@@ -73,7 +75,10 @@ class Api:
 
     def window_resize(self, width, height):
         if sys.platform == "win32" and self._window is not None:
-            self._window.resize(max(900, int(width)), max(620, int(height)))
+            if self._resize_native:
+                self._resize_native(int(width), int(height))
+            else:
+                self._window.resize(max(1, int(width)), max(1, int(height)))
 
     # ---------- 全局状态 ----------
     def get_state(self):
@@ -362,11 +367,20 @@ def main():
     if os.environ.get("XUHUOHUA_SMOKE") != "1":
         _startup_housekeeping()
     api = Api()
-    window = webview.create_window(WINDOW_TITLE, str(UI_DIR / "index.html"), js_api=api,
-                                   width=1120, height=760, min_size=(900, 620),
+    check_layout = os.environ.get("XUHUOHUA_SMOKE") == "1" and "--check-layout" in sys.argv
+    window = webview.create_window(WINDOW_TITLE, str(UI_DIR / "index.html"), hidden=check_layout, js_api=api,
+                                   width=window_layout.DEFAULT[0], height=window_layout.DEFAULT[1],
+                                   min_size=(1, 1) if sys.platform == "win32" else (900, 620),
                                    frameless=sys.platform == "win32", easy_drag=False,
                                    background_color="#24090e")
     api._window = window
+    if sys.platform == "win32":
+        def fit_window():
+            try:
+                api._resize_native = window_layout.attach(window, logger)
+            except Exception as exc:
+                logger.warn(f"[窗口] 工作区适配失败 {exc}", source="app")
+        window.events.before_show += fit_window
     tray_state = {"icon": None, "exiting": False}
 
     def _show_pet(kind):
@@ -406,6 +420,28 @@ def main():
             logger.info("[托盘] 控制台已缩入托盘，定时任务仍由系统计划任务执行", source="app")
             return False
         return True
+
+    if check_layout:
+        def verify_layout():
+            try:
+                if not window.events.loaded.wait(18):
+                    raise TimeoutError("页面加载超时")
+                if sys.platform == "win32" and not api._resize_native:
+                    raise RuntimeError("未连接原生窗口")
+                api.window_resize(1, 1)
+                small = (window.width, window.height)
+                api.window_resize(5000, 5000)
+                large = (window.width, window.height)
+                ready = window.evaluate_js("!!document.querySelector('.window-close')")
+                if not ready or min(small) < 2 or any(a > b for a, b in zip(small, large)):
+                    raise RuntimeError("尺寸或页面异常")
+                logger.info(f"LAYOUT_OK min={small} max={large}", source="app")
+            except Exception as exc:
+                logger.warn(f"LAYOUT_FAIL {exc}", source="app")
+            finally:
+                window.destroy()
+        webview.start(verify_layout)
+        return
 
     window.events.closing += _on_closing
     from backend import tray

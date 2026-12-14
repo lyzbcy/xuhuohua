@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "xuhuohua",
   "name": "捞鱼火花管家",
-  "version": "0.14.14",
+  "version": "0.14.15",
   "platform": "win32",
   "architecture": "x64",
   "executable": "xuhuohua.exe",
@@ -16,9 +16,9 @@
   "package": {
     "type": "portable-zip",
     "path": "xuhuohua-windows-x64.zip",
-    "url": "https://github.com/lyzbcy/xuhuohua/releases/download/v0.14.14/xuhuohua-windows-x64.zip",
-    "sha256": "b73798f94c97ae96ee7388e9c06e0d71295de60e7861008a35b79602da64c2a4",
-    "sizeBytes": 26759432
+    "url": "https://github.com/lyzbcy/xuhuohua/releases/download/v0.14.15/xuhuohua-windows-x64.zip",
+    "sha256": "b68c45586cf48040b3e0058abb10045414b8a46ce77b7a7793e1a51fc2920410",
+    "sizeBytes": 26765295
   },
   "installation": {
     "displayName": "捞鱼火花管家"
